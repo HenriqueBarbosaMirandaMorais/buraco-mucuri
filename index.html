@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campeonato de Buraco da Família - Mucuri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter e Playfair Display para títulos elegantes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        felt: {
+                            800: '#114232',
+                            900: '#0b2e22',
+                            950: '#061c15',
+                        },
+                        gold: {
+                            300: '#fde68a',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Padrão sutil de feltro de mesa de carteado no cabeçalho */
+        .felt-bg {
+            background-color: #0b2e22;
+            background-image: radial-gradient(circle at 20% 20%, rgba(251, 191, 36, 0.08) 0%, transparent 45%),
+                              radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.14) 0%, transparent 50%),
+                              repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 4px);
+        }
+        /* Remover setinhas padrão de inputs numéricos em alguns navegadores para visual mais limpo */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Animação suave de entrada */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade {
+            animation: fadeIn 0.25s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-800 min-h-screen flex flex-col">
+
+    <!-- Cabeçalho Temático -->
+    <header class="felt-bg text-white shadow-lg border-b-4 border-gold-500">
+        <div class="max-w-6xl mx-auto px-4 py-5 sm:py-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-400/50 flex items-center justify-center text-gold-400 text-2xl shrink-0 shadow-inner">
+                        <span class="font-serif">♠</span>
+                    </div>
+                    <div>
+                        <p class="text-[11px] uppercase tracking-[0.2em] text-gold-300 font-semibold">Mucuri • Bahia</p>
+                        <h1 class="font-serif text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white">
+                            Campeonato de Buraco da Família
+                        </h1>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="openRulesModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-gold-200 border border-white/15 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-book-open"></i> Regras
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Navegação por Abas -->
+            <nav class="mt-6 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" aria-label="Navegação do campeonato">
+                <button onclick="switchTab('standings')" id="tab-standings" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-ranking-star"></i> Classificação
+                </button>
+                <button onclick="switchTab('matches')" id="tab-matches" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-cards"></i> Jogos & Rodadas
+                    <span id="badge-progress" class="ml-1 px-2 py-0.5 text-[11px] rounded-full bg-gold-500/25 text-gold-200">0/10</span>
+                </button>
+                <button onclick="switchTab('knockout')" id="tab-knockout" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-trophy"></i> Mata-Mata
+                </button>
+                <button onclick="switchTab('teams')" id="tab-teams" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-users"></i> Duplas
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+
+        <!-- ABA 1: CLASSIFICAÇÃO -->
+        <section id="section-standings" class="tab-section animate-fade space-y-6">
+            <!-- Resumo Rápido em Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="summary-cards">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <!-- Tabela Principal -->
+            <div class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+                <div class="px-5 py-4 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-stone-50/70">
+                    <div>
+                        <h2 class="font-serif text-lg sm:text-xl font-bold text-felt-900 flex items-center gap-2">
+                            <span class="text-gold-600">♦</span> Tabela de Classificação
+                        </h2>
+                        <p class="text-xs text-stone-500 mt-0.5">As 4 melhores duplas avançam para o Mata-Mata (jogo único).</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-medium border border-emerald-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Zona de Classificação (1º ao 4º)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-felt-900 text-gold-200 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3.5 px-4 text-center w-14">Pos</th>
+                                <th class="py-3.5 px-4 min-w-[160px]">Dupla</th>
+                                <th class="py-3.5 px-3 text-center" title="Jogos Disputados">J</th>
+                                <th class="py-3.5 px-3 text-center" title="Vitórias (3 pts)">V</th>
+                                <th class="py-3.5 px-3 text-center" title="Derrotas Totais">D</th>
+                                <th class="py-3.5 px-3 text-center" title="Derrotas por diferença menor que 500 pts (1 pt)">D&lt;500</th>
+                                <th class="py-3.5 px-3 text-center bg-felt-800 text-gold-300 font-bold" title="Pontos de Campeonato">Pts</th>
+                                <th class="py-3.5 px-3 text-center" title="Pontos Feitos (Total)">PF</th>
+                                <th class="py-3.5 px-3 text-center" title="Pontos Sofridos (Total)">PS</th>
+                                <th class="py-3.5 px-3 text-center" title="Saldo de Pontos (PF - PS)">Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="standings-body" class="divide-y divide-stone-200">
+                            <!-- Gerado dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Nota de Critérios de Desempate -->
+                <div class="px-5 py-3.5 bg-stone-50 border-t border-stone-200 text-xs text-stone-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <p>
+                        <strong class="text-felt-900">Critérios de desempate:</strong>
+                        1º Pontos de Campeonato (Pts) • 2º Saldo de pontos (PF − PS) • 3º Confronto direto • 4º Maior pontuação em uma única partida.
+                    </p>
+                    <p class="text-stone-500 italic">
+                        * Vitória: 3 pts • Derrota &lt; 500 pts: 1 pt • Derrota ≥ 500 pts: 0 pt.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 2: JOGOS & RODADAS -->
+        <section id="section-matches" class="tab-section hidden animate-fade space-y-6">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="font-serif text-lg sm:text-xl font-bold text-felt-900 flex items-center gap-2">
+                        <span class="text-red-600">♥</span> Fase de Pontos Corridos
+                    </h2>
+                    <p class="text-xs sm:text-sm text-stone-500">
+                        5 rodadas com 2 mesas simultâneas. Partidas até <strong>3.000 pts</strong> (sem limite de tempo).
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 text-xs bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 rounded-xl shrink-0">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span>Vitória: <strong>3 pts</strong> • Dif. &lt;500: <strong>1 pt</strong> • Dif. ≥500: <strong>0 pt</strong></span>
+                </div>
+            </div>
+
+            <div id="rounds-container" class="space-y-6">
+                <!-- Rodadas renderizadas via JS -->
+            </div>
+        </section>
+
+        <!-- ABA 3: MATA-MATA -->
+        <section id="section-knockout" class="tab-section hidden animate-fade space-y-6">
+            <!-- Banner de aviso se fase de grupos não acabou -->
+            <div id="ko-warning" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-4 flex items-start gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-lg"></i>
+                <div class="text-sm">
+                    <p class="font-bold">Fase de pontos corridos ainda em andamento!</p>
+                    <p class="text-amber-800/90 mt-0.5">Os confrontos abaixo estão sendo projetados com base na classificação <strong>parcial</strong> atual. Termine todos os 10 jogos para definir oficialmente os classificados.</p>
+                </div>
+            </div>
+
+            <!-- Celebração da Dupla Campeã -->
+            <div id="champion-banner" class="hidden felt-bg rounded-3xl p-6 sm:p-8 text-center text-white border-2 border-gold-400 shadow-xl relative overflow-hidden">
+                <div class="text-gold-400 text-4xl sm:text-5xl mb-3">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <p class="text-xs uppercase tracking-[0.25em] text-gold-300 font-semibold">Grande Campeã • Mucuri</p>
+                <h2 id="champion-name" class="font-serif text-3xl sm:text-4xl font-extrabold text-white mt-1"></h2>
+                <p id="champion-score" class="text-gold-200/90 text-sm mt-2 font-medium"></p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Semifinais -->
+                <div class="space-y-4">
+                    <h3 class="font-serif text-lg font-bold text-felt-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-felt-900 text-gold-400 flex items-center justify-center text-xs font-sans">1</span>
+                        Semifinais (Jogo Único)
+                    </h3>
+                    <div id="ko-semis" class="space-y-4">
+                        <!-- Gerado via JS -->
+                    </div>
+                </div>
+
+                <!-- Grande Final e 3º Lugar -->
+                <div class="space-y-4">
+                    <h3 class="font-serif text-lg font-bold text-felt-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-gold-500 text-felt-950 flex items-center justify-center text-xs font-sans">2</span>
+                        Decisões (Jogo Único)
+                    </h3>
+                    <div id="ko-finals" class="space-y-4">
+                        <!-- Gerado via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 4: DUPLAS (CONFIGURAÇÃO) -->
+        <section id="section-teams" class="tab-section hidden animate-fade space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-sm max-w-2xl mx-auto">
+        <!-- ABA 4: DUPLAS (SOMENTE LEITURA) -->
+        <section id="section-teams" class="tab-section hidden animate-fade space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-sm">
+                <div class="mb-5">
+                    <h2 class="font-serif text-xl font-bold text-felt-900 flex items-center gap-2">
+                        <span class="text-stone-800">♣</span> Duplas Participantes
+                    </h2>
+                    <p class="text-sm text-stone-500 mt-1">
+                        Confira as 5 duplas que estão disputando o Campeonato de Buraco da Família em Mucuri.
+                    </p>
+                </div>
+
+                <div id="teams-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Cards das duplas gerados via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-stone-200 bg-white mt-8">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+            <p class="font-medium text-stone-600">♠ ♥ ♦ ♣ Campeonato de Buraco da Família • Mucuri</p>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-center sm:text-right">
+                <span id="footer-updated" class="font-semibold text-felt-800"></span>
+                <span class="hidden sm:inline text-stone-300">|</span>
+                <span>Placares atualizados exclusivamente pela organização.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL DE REGRAS -->
+    <div id="modal-rules" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRulesModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-stone-200 overflow-hidden animate-fade">
+            <div class="felt-bg px-6 py-4 flex items-center justify-between text-white border-b-2 border-gold-500">
+                <h3 class="font-serif text-xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-gold-400"></i> Regras do Campeonato
+                </h3>
+                <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm text-stone-700 leading-relaxed max-h-[75vh] overflow-y-auto">
+                <div>
+                    <h4 class="font-bold text-felt-900 mb-1">1. Formato & Logística</h4>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>5 duplas</strong> em turno único de pontos corridos (10 jogos no total).</li>
+                        <li><strong>2 mesas simultâneas</strong> por rodada, com 1 dupla de folga por rodada.</li>
+                        <li>Partidas até <strong>3.000 pontos</strong>, sem limite de tempo.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-felt-900 mb-1">2. Pontuação na Fase de Grupos (Opção A)</h4>
+                    <div class="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1.5">
+                        <p class="flex items-center justify-between"><span><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i> Vitória</span> <strong class="text-emerald-700">3 pontos</strong></p>
+                        <p class="flex items-center justify-between"><span><i class="fa-solid fa-bolt text-amber-500 mr-1.5"></i> Derrota por diferença &lt; 500 pts</span> <strong class="text-amber-700">1 ponto</strong></p>
+                        <p class="flex items-center justify-between"><span><i class="fa-solid fa-xmark text-stone-400 mr-1.5"></i> Derrota por diferença ≥ 500 pts</span> <strong class="text-stone-600">0 pontos</strong></p>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-1.5">Ex.: 3000 × 2550 (diferença de 450) → vencedora leva 3 pts, perdedora leva 1 pt.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-felt-900 mb-1">3. Critérios de Desempate</h4>
+                    <ol class="list-decimal pl-5 space-y-0.5">
+                        <li>Pontos de Campeonato (Pts)</li>
+                        <li>Saldo de pontos (Pontos Feitos − Pontos Sofridos)</li>
+                        <li>Confronto direto (se houver)</li>
+                        <li>Maior pontuação em uma única partida</li>
+                    </ol>
+                </div>
+                <div>
+                    <h4 class="font-bold text-felt-900 mb-1">4. Mata-Mata</h4>
+                    <p>As <strong>4 melhores duplas</strong> avançam para semifinais em <strong>jogo único</strong> (1º × 4º e 2º × 3º). Os vencedores disputam a Grande Final (jogo único), e há disputa opcional de 3º lugar.</p>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-stone-50 border-t border-stone-200 flex justify-end">
+                <button onclick="closeRulesModal()" class="px-5 py-2 rounded-xl bg-felt-900 hover:bg-felt-800 text-white text-sm font-semibold cursor-pointer">
+                    Entendi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+         * ÁREA DE EDIÇÃO DA ORGANIZAÇÃO (EDITE APENAS ESTE BLOCO!)
+         * ----------------------------------------------------------------------------
+         * - Para registrar um placar, troque `null` pelo número de pontos (ex: 3050).
+         * - Para deixar um jogo em aberto ("A definir"), mantenha `p1: null, p2: null`.
+         * - Depois de editar e salvar este arquivo, faça commit/push para atualizar
+         *   o site automaticamente na Vercel para toda a família!
+         * ============================================================================ */
+        const DADOS_CAMPEONATO = {
+            // Texto exibido discretamente no rodapé do site
+            ultimaAtualizacao: "Atualizado em 01/01/2027 - 16:00",
+
+            // Lista das 5 duplas (mantenha os ids de 1 a 5)
+            duplas: [
+                { id: 1, nome: "Dupla 1", jogadores: "Jogador A & Jogador B" },
+                { id: 2, nome: "Dupla 2", jogadores: "Jogador C & Jogador D" },
+                { id: 3, nome: "Dupla 3", jogadores: "Jogador E & Jogador F" },
+                { id: 4, nome: "Dupla 4", jogadores: "Jogador G & Jogador H" },
+                { id: 5, nome: "Dupla 5", jogadores: "Jogador I & Jogador J" }
+            ],
+
+            // 5 rodadas da fase de pontos corridos (2 mesas simultâneas + 1 folga)
+            // d1 e d2 são os ids das duplas | p1 e p2 são os pontos (ou null se não ocorreu)
+            rodadas: [
+                {
+                    numero: 1,
+                    folga: 5,
+                    jogos: [
+                        { id: "r1m1", mesa: 1, d1: 1, d2: 2, p1: null, p2: null },
+                        { id: "r1m2", mesa: 2, d1: 3, d2: 4, p1: null, p2: null }
+                    ]
+                },
+                {
+                    numero: 2,
+                    folga: 4,
+                    jogos: [
+                        { id: "r2m1", mesa: 1, d1: 1, d2: 3, p1: null, p2: null },
+                        { id: "r2m2", mesa: 2, d1: 2, d2: 5, p1: null, p2: null }
+                    ]
+                },
+                {
+                    numero: 3,
+                    folga: 2,
+                    jogos: [
+                        { id: "r3m1", mesa: 1, d1: 1, d2: 4, p1: null, p2: null },
+                        { id: "r3m2", mesa: 2, d1: 3, d2: 5, p1: null, p2: null }
+                    ]
+                },
+                {
+                    numero: 4,
+                    folga: 3,
+                    jogos: [
+                        { id: "r4m1", mesa: 1, d1: 1, d2: 5, p1: null, p2: null },
+                        { id: "r4m2", mesa: 2, d1: 2, d2: 4, p1: null, p2: null }
+                    ]
+                },
+                {
+                    numero: 5,
+                    folga: 1,
+                    jogos: [
+                        { id: "r5m1", mesa: 1, d1: 2, d2: 3, p1: null, p2: null },
+                        { id: "r5m2", mesa: 2, d1: 4, d2: 5, p1: null, p2: null }
+                    ]
+                }
+            ],
+
+            // Mata-Mata (jogo único)
+            // semi1: 1º x 4º | semi2: 2º x 3º
+            // p1 = pontuação da dupla de cima (mandante/melhor campanha ou vencedora da semi1)
+            // p2 = pontuação da dupla de baixo
+            mataMata: {
+                semi1: { p1: null, p2: null },
+                semi2: { p1: null, p2: null },
+                terceiroLugar: { p1: null, p2: null },
+                final: { p1: null, p2: null }
+            }
+        };
+        /* ============================================================================
+         * FIM DA ÁREA DE EDIÇÃO — NÃO PRECISA MEXER ABAIXO DESTA LINHA
+         * ============================================================================ */
+
+        let activeTab = 'standings';
+
+        function getTeamById(id) {
+            return DADOS_CAMPEONATO.duplas.find(d => d.id === id) || { id, nome: `Dupla ${id}`, jogadores: '' };
+        }
+
+        function isMatchFinished(p1, p2) {
+            return p1 !== null && p1 !== undefined && p1 !== '' && !isNaN(Number(p1)) &&
+                   p2 !== null && p2 !== undefined && p2 !== '' && !isNaN(Number(p2));
+        }
+
+        function evaluateMatch(scoreA, scoreB) {
+            const a = Number(scoreA);
+            const b = Number(scoreB);
+            const diff = Math.abs(a - b);
+
+            if (a > b) {
+                return { winner: 'a', diff, ptsA: 3, ptsB: diff < 500 ? 1 : 0, bonusA: false, bonusB: diff < 500 };
+            } else if (b > a) {
+                return { winner: 'b', diff, ptsA: diff < 500 ? 1 : 0, ptsB: 3, bonusA: diff < 500, bonusB: false };
+            }
+            return { winner: 'draw', diff: 0, ptsA: 1, ptsB: 1, bonusA: false, bonusB: false };
+        }
+
+        function getHeadToHeadWinner(idA, idB) {
+            for (const r of DADOS_CAMPEONATO.rodadas) {
+                for (const j of r.jogos) {
+                    if (!isMatchFinished(j.p1, j.p2)) continue;
+                    if (j.d1 === idA && j.d2 === idB) {
+                        if (Number(j.p1) > Number(j.p2)) return idA;
+                        if (Number(j.p2) > Number(j.p1)) return idB;
+                    }
+                    if (j.d1 === idB && j.d2 === idA) {
+                        if (Number(j.p2) > Number(j.p1)) return idA;
+                        if (Number(j.p1) > Number(j.p2)) return idB;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function computeStandings() {
+            const statsMap = {};
+            DADOS_CAMPEONATO.duplas.forEach(d => {
+                statsMap[d.id] = {
+                    id: d.id,
+                    nome: d.nome,
+                    jogadores: d.jogadores,
+                    pts: 0,
+                    played: 0,
+                    wins: 0,
+                    losses: 0,
+                    lossesBonus: 0,
+                    pf: 0,
+                    ps: 0,
+                    diff: 0,
+                    highest: null
+                };
+            });
+
+            let finishedCount = 0;
+
+            DADOS_CAMPEONATO.rodadas.forEach(r => {
+                r.jogos.forEach(j => {
+                    if (!isMatchFinished(j.p1, j.p2)) return;
+                    finishedCount++;
+                    const a = Number(j.p1);
+                    const b = Number(j.p2);
+                    const res = evaluateMatch(a, b);
+
+                    const ta = statsMap[j.d1];
+                    const tb = statsMap[j.d2];
+
+                    ta.played++; tb.played++;
+                    ta.pf += a; ta.ps += b;
+                    tb.pf += b; tb.ps += a;
+                    ta.pts += res.ptsA;
+                    tb.pts += res.ptsB;
+
+                    if (ta.highest === null || a > ta.highest) ta.highest = a;
+                    if (tb.highest === null || b > tb.highest) tb.highest = b;
+
+                    if (res.winner === 'a') {
+                        ta.wins++;
+                        tb.losses++;
+                        if (res.bonusB) tb.lossesBonus++;
+                    } else if (res.winner === 'b') {
+                        tb.wins++;
+                        ta.losses++;
+                        if (res.bonusA) ta.lossesBonus++;
+                    }
+                });
+            });
+
+            const stats = Object.values(statsMap);
+            stats.forEach(s => { s.diff = s.pf - s.ps; });
+
+            // Critérios de desempate:
+            // 1) Pts, 2) Saldo, 3) Confronto direto (se houver), 4) Maior pontuação em uma única partida
+            stats.sort((x, y) => {
+                if (y.pts !== x.pts) return y.pts - x.pts;
+                if (y.diff !== x.diff) return y.diff - x.diff;
+
+                const h2h = getHeadToHeadWinner(x.id, y.id);
+                if (h2h === x.id) return -1;
+                if (h2h === y.id) return 1;
+
+                const hx = x.highest === null ? -Infinity : x.highest;
+                const hy = y.highest === null ? -Infinity : y.highest;
+                if (hy !== hx) return hy - hx;
+
+                return x.id - y.id;
+            });
+
+            return { stats, finishedCount };
+        }
+
+        function formatNumber(n) {
+            if (n === null || n === undefined || isNaN(n)) return '—';
+            return Number(n).toLocaleString('pt-BR');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-gold-500', 'text-felt-950', 'shadow-md');
+                btn.classList.add('bg-white/10', 'text-white/90', 'hover:bg-white/20');
+            });
+            const current = document.getElementById(`tab-${tab}`);
+            current.classList.remove('bg-white/10', 'text-white/90', 'hover:bg-white/20');
+            current.classList.add('bg-gold-500', 'text-felt-950', 'shadow-md');
+
+            renderAll();
+        }
+
+        function renderStandings() {
+            const { stats, finishedCount } = computeStandings();
+            document.getElementById('badge-progress').textContent = `${finishedCount}/10`;
+
+            const leader = stats[0];
+            const highestTeam = [...stats].filter(s => s.highest !== null).sort((a, b) => b.highest - a.highest)[0];
+
+            document.getElementById('summary-cards').innerHTML = `
+                <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
+                    <p class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Progresso</p>
+                    <p class="text-2xl font-bold text-felt-900 mt-1">${finishedCount}<span class="text-sm font-medium text-stone-400"> / 10 jogos</span></p>
+                    <div class="w-full h-1.5 bg-stone-100 rounded-full mt-2 overflow-hidden">
+                        <div class="h-full bg-emerald-600 rounded-full transition-all" style="width:${finishedCount * 10}%"></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
+                    <p class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Líder Atual</p>
+                    <p class="text-base sm:text-lg font-bold text-felt-900 mt-1 truncate">${escapeHtml(leader.nome)}</p>
+                    <p class="text-xs text-emerald-700 font-medium mt-0.5">${leader.pts} pts • Saldo ${leader.diff >= 0 ? '+' : ''}${formatNumber(leader.diff)}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
+                    <p class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Maior Pontuação</p>
+                    <p class="text-2xl font-bold text-amber-600 mt-1">${highestTeam ? formatNumber(highestTeam.highest) : '—'}</p>
+                    <p class="text-xs text-stone-500 truncate mt-0.5">${highestTeam ? escapeHtml(highestTeam.nome) : 'Nenhum jogo ainda'}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
+                    <p class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Meta do Jogo</p>
+                    <p class="text-2xl font-bold text-felt-900 mt-1">3.000</p>
+                    <p class="text-xs text-stone-500 mt-0.5">Sem limite de tempo</p>
+                </div>
+            `;
+
+            document.getElementById('standings-body').innerHTML = stats.map((s, position) => {
+                const qualified = position < 4;
+                const diffClass = s.diff > 0 ? 'text-emerald-700' : s.diff < 0 ? 'text-red-600' : 'text-stone-500';
+                const diffText = (s.diff > 0 ? '+' : '') + formatNumber(s.diff);
+
+                return `
+                    <tr class="hover:bg-stone-50 transition ${qualified ? 'border-l-4 border-l-emerald-600' : 'border-l-4 border-l-stone-300 bg-stone-50/50'}">
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
+                                position === 0 ? 'bg-gold-400 text-felt-950' :
+                                qualified ? 'bg-emerald-100 text-emerald-800' :
+                                'bg-stone-200 text-stone-600'
+                            }">
+                                ${position + 1}º
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-semibold text-stone-900">${escapeHtml(s.nome)}</span>
+                                ${qualified ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Mata-Mata</span>' : ''}
+                            </div>
+                            ${s.jogadores ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(s.jogadores)}</p>` : ''}
+                        </td>
+                        <td class="py-3.5 px-3 text-center text-stone-700">${s.played}</td>
+                        <td class="py-3.5 px-3 text-center text-emerald-700 font-semibold">${s.wins}</td>
+                        <td class="py-3.5 px-3 text-center text-stone-600">${s.losses}</td>
+                        <td class="py-3.5 px-3 text-center">
+                            ${s.lossesBonus > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${s.lossesBonus}</span>` : '<span class="text-stone-400">0</span>'}
+                        </td>
+                        <td class="py-3.5 px-3 text-center font-extrabold text-felt-900 bg-emerald-50/60 text-base">${s.pts}</td>
+                        <td class="py-3.5 px-3 text-center text-stone-700 tabular-nums">${formatNumber(s.pf)}</td>
+                        <td class="py-3.5 px-3 text-center text-stone-700 tabular-nums">${formatNumber(s.ps)}</td>
+                        <td class="py-3.5 px-3 text-center font-bold tabular-nums ${diffClass}">${diffText}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderMatches() {
+            const container = document.getElementById('rounds-container');
+            container.innerHTML = DADOS_CAMPEONATO.rodadas.map(r => {
+                const byeTeam = getTeamById(r.folga);
+                const matchesHtml = r.jogos.map(j => {
+                    const done = isMatchFinished(j.p1, j.p2);
+                    const res = done ? evaluateMatch(j.p1, j.p2) : null;
+                    const teamA = getTeamById(j.d1);
+                    const teamB = getTeamById(j.d2);
+
+                    return `
+                        <div class="bg-white rounded-2xl border ${done ? 'border-emerald-300 shadow-sm' : 'border-stone-200'} overflow-hidden flex flex-col justify-between">
+                            <div class="px-4 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between text-xs">
+                                <span class="font-bold text-felt-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-table-cells text-gold-600"></i> Mesa ${j.mesa}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full font-semibold ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}">
+                                    ${done ? 'Finalizado' : 'A definir'}
+                                </span>
+                            </div>
+
+                            <div class="p-4 space-y-3">
+                                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                                    <div class="text-right">
+                                        <p class="font-semibold text-sm sm:text-base leading-tight ${done && res.winner === 'a' ? 'text-emerald-800 font-bold' : 'text-stone-900'}">
+                                            ${escapeHtml(teamA.nome)}
+                                        </p>
+                                        <p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(teamA.jogadores)}</p>
+                                        ${done ? `
+                                            <span class="inline-block mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                                res.winner === 'a' ? 'bg-emerald-100 text-emerald-800' :
+                                                res.bonusA ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
+                                            }">${res.ptsA} pt${res.ptsA === 1 ? '' : 's'} ${res.bonusA ? '(bônus &lt;500)' : ''}</span>
+                                        ` : ''}
+                                    </div>
+
+                                    <div class="flex flex-col items-center justify-center px-2">
+                                        ${done ? `
+                                            <div class="flex items-center gap-2 bg-felt-900 text-white px-3 py-1.5 rounded-xl shadow-inner font-bold tabular-nums text-sm sm:text-base">
+                                                <span class="${res.winner === 'a' ? 'text-gold-300' : 'text-white/90'}">${formatNumber(j.p1)}</span>
+                                                <span class="text-gold-500/70 text-xs">×</span>
+                                                <span class="${res.winner === 'b' ? 'text-gold-300' : 'text-white/90'}">${formatNumber(j.p2)}</span>
+                                            </div>
+                                        ` : `
+                                            <span class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-500 text-xs font-semibold border border-stone-200">
+                                                A definir
+                                            </span>
+                                        `}
+                                    </div>
+
+                                    <div class="text-left">
+                                        <p class="font-semibold text-sm sm:text-base leading-tight ${done && res.winner === 'b' ? 'text-emerald-800 font-bold' : 'text-stone-900'}">
+                                            ${escapeHtml(teamB.nome)}
+                                        </p>
+                                        <p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(teamB.jogadores)}</p>
+                                        ${done ? `
+                                            <span class="inline-block mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                                res.winner === 'b' ? 'bg-emerald-100 text-emerald-800' :
+                                                res.bonusB ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
+                                            }">${res.ptsB} pt${res.ptsB === 1 ? '' : 's'} ${res.bonusB ? '(bônus &lt;500)' : ''}</span>
+                                        ` : ''}
+                                    </div>
+                                </div>
+
+                                ${done ? `
+                                    <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
+                                        <span>
+                                            ${res.winner === 'draw' ? 'Empate exato' : `Vencedora: <strong class="text-emerald-800">${escapeHtml(res.winner === 'a' ? teamA.nome : teamB.nome)}</strong>`}
+                                        </span>
+                                        <span>Diferença: <strong class="${res.diff < 500 && res.winner !== 'draw' ? 'text-amber-700' : 'text-stone-800'}">${formatNumber(res.diff)} pts</strong></span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+                            <h3 class="font-serif text-lg font-bold text-felt-900">Rodada ${r.numero}</h3>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-stone-200/80 text-stone-700 px-3 py-1 rounded-full w-fit">
+                                <i class="fa-solid fa-mug-hot text-amber-700"></i> Folga: <strong>${escapeHtml(byeTeam.nome)}</strong>
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${matchesHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderKnockout() {
+            const { stats, finishedCount } = computeStandings();
+            const warning = document.getElementById('ko-warning');
+            if (finishedCount < 10) warning.classList.remove('hidden');
+            else warning.classList.add('hidden');
+
+            const seed1 = stats[0], seed2 = stats[1], seed3 = stats[2], seed4 = stats[3];
+            const ko = DADOS_CAMPEONATO.mataMata;
+
+            const s1Done = isMatchFinished(ko.semi1.p1, ko.semi1.p2);
+            const s2Done = isMatchFinished(ko.semi2.p1, ko.semi2.p2);
+
+            const s1Winner = s1Done ? (Number(ko.semi1.p1) > Number(ko.semi1.p2) ? seed1 : Number(ko.semi1.p2) > Number(ko.semi1.p1) ? seed4 : null) : null;
+            const s1Loser  = s1Done ? (Number(ko.semi1.p1) > Number(ko.semi1.p2) ? seed4 : Number(ko.semi1.p2) > Number(ko.semi1.p1) ? seed1 : null) : null;
+
+            const s2Winner = s2Done ? (Number(ko.semi2.p1) > Number(ko.semi2.p2) ? seed2 : Number(ko.semi2.p2) > Number(ko.semi2.p1) ? seed3 : null) : null;
+            const s2Loser  = s2Done ? (Number(ko.semi2.p1) > Number(ko.semi2.p2) ? seed3 : Number(ko.semi2.p2) > Number(ko.semi2.p1) ? seed2 : null) : null;
+
+            function koCard(title, teamA, teamB, sc, badgeColor = 'bg-felt-900 text-gold-300') {
+                const done = teamA && teamB && isMatchFinished(sc.p1, sc.p2);
+                const winA = done && Number(sc.p1) > Number(sc.p2);
+                const winB = done && Number(sc.p2) > Number(sc.p1);
+
+                return `
+                    <div class="bg-white rounded-2xl border ${done ? 'border-gold-400 shadow-md' : 'border-stone-200 shadow-sm'} overflow-hidden">
+                        <div class="px-4 py-2.5 flex items-center justify-between ${badgeColor}">
+                            <span class="text-xs font-bold uppercase tracking-wider">${title}</span>
+                            <span class="text-[11px] font-semibold opacity-90">${done ? 'Finalizado' : 'A definir'}</span>
+                        </div>
+                        <div class="divide-y divide-stone-100">
+                            <div class="px-4 py-3.5 flex items-center justify-between gap-3 ${winA ? 'bg-emerald-50/70' : ''}">
+                                <div>
+                                    <p class="font-semibold text-sm sm:text-base ${winA ? 'text-emerald-800 font-bold' : 'text-stone-800'}">
+                                        ${winA ? '<i class="fa-solid fa-crown text-gold-500 mr-1.5"></i>' : ''}${escapeHtml(teamA ? teamA.nome : 'A definir')}
+                                    </p>
+                                    ${teamA && teamA.jogadores ? `<p class="text-[11px] text-stone-500">${escapeHtml(teamA.jogadores)}</p>` : ''}
+                                </div>
+                                <span class="min-w-[64px] text-center px-3 py-1.5 rounded-xl font-bold tabular-nums text-sm ${
+                                    done ? (winA ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-700') : 'bg-stone-100 text-stone-400'
+                                }">
+                                    ${done ? formatNumber(sc.p1) : '—'}
+                                </span>
+                            </div>
+                            <div class="px-4 py-3.5 flex items-center justify-between gap-3 ${winB ? 'bg-emerald-50/70' : ''}">
+                                <div>
+                                    <p class="font-semibold text-sm sm:text-base ${winB ? 'text-emerald-800 font-bold' : 'text-stone-800'}">
+                                        ${winB ? '<i class="fa-solid fa-crown text-gold-500 mr-1.5"></i>' : ''}${escapeHtml(teamB ? teamB.nome : 'A definir')}
+                                    </p>
+                                    ${teamB && teamB.jogadores ? `<p class="text-[11px] text-stone-500">${escapeHtml(teamB.jogadores)}</p>` : ''}
+                                </div>
+                                <span class="min-w-[64px] text-center px-3 py-1.5 rounded-xl font-bold tabular-nums text-sm ${
+                                    done ? (winB ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-700') : 'bg-stone-100 text-stone-400'
+                                }">
+                                    ${done ? formatNumber(sc.p2) : '—'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('ko-semis').innerHTML =
+                koCard('Semifinal 1 (1º × 4º)', seed1, seed4, ko.semi1) +
+                koCard('Semifinal 2 (2º × 3º)', seed2, seed3, ko.semi2);
+
+            document.getElementById('ko-finals').innerHTML =
+                koCard('🏆 Grande Final', s1Winner, s2Winner, ko.final, 'bg-gradient-to-r from-gold-600 to-gold-500 text-felt-950') +
+                koCard('Disputa de 3º Lugar (Opcional)', s1Loser, s2Loser, ko.terceiroLugar, 'bg-stone-700 text-stone-100');
+
+            const champBanner = document.getElementById('champion-banner');
+            if (s1Winner && s2Winner && isMatchFinished(ko.final.p1, ko.final.p2)) {
+                const fa = Number(ko.final.p1);
+                const fb = Number(ko.final.p2);
+                if (fa !== fb) {
+                    const champ = fa > fb ? s1Winner : s2Winner;
+                    document.getElementById('champion-name').textContent = champ.nome;
+                    document.getElementById('champion-score').textContent = `${champ.jogadores ? champ.jogadores + ' • ' : ''}Placar da Final: ${formatNumber(fa)} × ${formatNumber(fb)}`;
+                    champBanner.classList.remove('hidden');
+                } else {
+                    champBanner.classList.add('hidden');
+                }
+            } else {
+                champBanner.classList.add('hidden');
+            }
+        }
+
+        function renderTeams() {
+            const suits = ['♠', '♥', '♦', '♣', '♠'];
+            const suitColors = ['text-gold-400', 'text-red-400', 'text-amber-300', 'text-emerald-300', 'text-gold-400'];
+            document.getElementById('teams-grid').innerHTML = DADOS_CAMPEONATO.duplas.map((d, idx) => `
+                <div class="rounded-2xl border border-stone-200 bg-stone-50/70 hover:bg-white hover:shadow-md transition p-5 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-2xl felt-bg border border-gold-400/50 flex items-center justify-center text-2xl shrink-0 shadow-sm ${suitColors[idx % suitColors.length]}">
+                        <span class="font-serif">${suits[idx % suits.length]}</span>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                            Dupla ${d.id}
+                        </span>
+                        <h3 class="font-serif text-lg font-bold text-felt-900 mt-1.5 truncate">${escapeHtml(d.nome)}</h3>
+                        <p class="text-sm text-stone-600 mt-0.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-group text-xs text-stone-400"></i>
+                            <span>${escapeHtml(d.jogadores)}</span>
+                        </p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openRulesModal() { document.getElementById('modal-rules').classList.remove('hidden'); }
+        function closeRulesModal() { document.getElementById('modal-rules').classList.add('hidden'); }
+
+        function renderAll() {
+            document.getElementById('footer-updated').textContent = DADOS_CAMPEONATO.ultimaAtualizacao;
+            renderStandings();
+            renderMatches();
+            renderKnockout();
+            renderTeams();
+        }
+
+        // Inicialização
+        switchTab('standings');
+    </script>
+</body>
+</html>
